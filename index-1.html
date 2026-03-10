@@ -1,0 +1,1625 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CineReview Pro - منصة التقييم السينمائية</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-glow: #00d4ff;
+            --secondary-glow: #ff006e;
+            --accent-glow: #8338ec;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            font-family: 'Cairo', sans-serif;
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: white;
+        }
+
+        /* Animated Background */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .bg-animation::before {
+            content: '';
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(0,212,255,0.1) 0%, transparent 50%),
+                        radial-gradient(circle, rgba(255,0,110,0.1) 30%, transparent 60%);
+            animation: bgMove 20s ease-in-out infinite;
+        }
+
+        @keyframes bgMove {
+            0%, 100% { transform: translate(-20%, -20%) rotate(0deg); }
+            50% { transform: translate(0%, 0%) rotate(180deg); }
+        }
+
+        /* Glassmorphism */
+        .glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3),
+                        inset 0 0 20px rgba(255, 255, 255, 0.05);
+        }
+
+        .glass-strong {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        /* Poster Light Border Effect */
+        .poster-wrapper {
+            position: relative;
+            display: inline-block;
+            padding: 4px;
+            border-radius: 20px;
+        }
+
+        .poster-container {
+            position: relative;
+            display: inline-block;
+            border-radius: 16px;
+            overflow: hidden;
+            cursor: pointer;
+            z-index: 2;
+        }
+
+        .poster-image {
+            width: 300px;
+            height: 450px;
+            object-fit: cover;
+            border-radius: 16px;
+            display: block;
+            transition: transform 0.3s ease;
+        }
+
+        .light-border {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: 20px;
+            background: conic-gradient(from 0deg, transparent, var(--primary-glow), var(--secondary-glow), transparent, var(--accent-glow), transparent);
+            opacity: 0;
+            z-index: 1;
+            filter: blur(8px);
+            transition: opacity 0.3s;
+        }
+
+        .light-border.active {
+            opacity: 1;
+            animation: rotateLight 3s linear infinite;
+        }
+
+        @keyframes rotateLight {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .poster-wrapper.pressing .light-border {
+            opacity: 1;
+            box-shadow: 0 0 60px var(--primary-glow), 0 0 100px var(--secondary-glow);
+        }
+
+        .poster-wrapper.pressing .poster-image {
+            transform: scale(0.98);
+        }
+
+        /* Range Slider */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+            margin: 10px 0;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary-glow), var(--secondary-glow));
+            cursor: pointer;
+            box-shadow: 0 0 20px var(--primary-glow);
+            margin-top: -8px;
+            transition: transform 0.2s;
+        }
+
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: rgba(255,255,255,0.2);
+            border-radius: 2px;
+        }
+
+        /* Rating Bars */
+        .rating-bar {
+            height: 8px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .rating-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s ease, background 0.3s;
+        }
+
+        /* Hamburger Menu */
+        .hamburger {
+            cursor: pointer;
+            width: 30px;
+            height: 20px;
+            position: relative;
+            z-index: 100;
+        }
+
+        .hamburger span {
+            display: block;
+            position: absolute;
+            height: 3px;
+            width: 100%;
+            background: white;
+            border-radius: 3px;
+            transition: all 0.3s;
+        }
+
+        .hamburger span:nth-child(1) { top: 0; }
+        .hamburger span:nth-child(2) { top: 8px; }
+        .hamburger span:nth-child(3) { top: 16px; }
+
+        .hamburger.active span:nth-child(1) {
+            top: 8px;
+            transform: rotate(45deg);
+        }
+
+        .hamburger.active span:nth-child(2) {
+            opacity: 0;
+        }
+
+        .hamburger.active span:nth-child(3) {
+            top: 8px;
+            transform: rotate(-45deg);
+        }
+
+        /* Side Menu */
+        .side-menu {
+            position: fixed;
+            top: 0;
+            right: -400px;
+            width: 400px;
+            height: 100vh;
+            background: rgba(15, 12, 41, 0.98);
+            backdrop-filter: blur(20px);
+            z-index: 99;
+            transition: right 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            padding: 80px 30px 30px;
+            overflow-y: auto;
+        }
+
+        .side-menu.open {
+            right: 0;
+        }
+
+        .menu-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+            z-index: 98;
+        }
+
+        .menu-overlay.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Spoiler */
+        .spoiler-content {
+            filter: blur(8px);
+            transition: filter 0.3s;
+            user-select: none;
+        }
+
+        .spoiler-content.revealed {
+            filter: blur(0);
+            user-select: auto;
+        }
+
+        .spoiler-warning {
+            background: rgba(255,0,110,0.9);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        /* Tabs */
+        .tab-btn {
+            position: relative;
+            padding: 10px 20px;
+            background: transparent;
+            border: none;
+            color: rgba(255,255,255,0.6);
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 16px;
+        }
+
+        .tab-btn.active {
+            color: white;
+        }
+
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, var(--primary-glow), var(--secondary-glow));
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Calculate Button */
+        .calculate-btn {
+            background: linear-gradient(135deg, var(--primary-glow), var(--secondary-glow));
+            position: relative;
+            overflow: hidden;
+            border: none;
+            color: white;
+            cursor: pointer;
+        }
+
+        .calculate-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            transition: left 0.5s;
+        }
+
+        .calculate-btn:hover::before {
+            left: 100%;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.05);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.2);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        /* Character Card */
+        .character-card {
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .character-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        }
+
+        /* Toggle Switch */
+        .toggle-switch {
+            position: relative;
+            width: 60px;
+            height: 30px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 15px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .toggle-switch.active {
+            background: linear-gradient(135deg, var(--primary-glow), var(--secondary-glow));
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            top: 3px;
+            right: 3px;
+            width: 24px;
+            height: 24px;
+            background: white;
+            border-radius: 50%;
+            transition: transform 0.3s;
+        }
+
+        .toggle-switch.active::after {
+            transform: translateX(-30px);
+        }
+
+        /* Loading */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Final Score */
+        .final-score {
+            font-size: 4rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--primary-glow), var(--secondary-glow));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(0,212,255,0.5);
+        }
+
+        /* Inputs */
+        .glass-input {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: white;
+            transition: all 0.3s;
+            padding: 12px 16px;
+            border-radius: 8px;
+            width: 100%;
+            font-size: 14px;
+        }
+
+        .glass-input:focus {
+            outline: none;
+            border-color: var(--primary-glow);
+            box-shadow: 0 0 20px rgba(0,212,255,0.2);
+            background: rgba(255,255,255,0.1);
+        }
+
+        .glass-input::placeholder {
+            color: rgba(255,255,255,0.4);
+        }
+
+        select.glass-input {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='white' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: left 12px center;
+            padding-left: 30px;
+        }
+
+        /* Ethical Levels */
+        .ethical-level-1 { background: #ff0040; }
+        .ethical-level-2 { background: #ff3366; }
+        .ethical-level-3 { background: #ff6699; }
+        .ethical-level-4 { background: #ff99cc; }
+        .ethical-level-5 { background: #ffff66; color: #000; }
+        .ethical-level-6 { background: #99ff99; color: #000; }
+        .ethical-level-7 { background: #00ff88; }
+
+        .ethical-option {
+            transition: all 0.2s;
+        }
+
+        .ethical-option:hover {
+            background: rgba(255,255,255,0.15);
+        }
+
+        .ethical-option.selected {
+            background: rgba(255,255,255,0.25);
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+
+        /* AI Pulse */
+        .ai-pulse {
+            animation: aiPulse 2s infinite;
+        }
+
+        @keyframes aiPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(0,212,255,0.4); }
+            50% { box-shadow: 0 0 0 20px rgba(0,212,255,0); }
+        }
+
+        /* Chart Container */
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background: rgba(0,0,0,0.9);
+            backdrop-filter: blur(10px);
+            padding: 16px 32px;
+            border-radius: 50px;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: transform 0.3s;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .notification.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Delete button */
+        .delete-btn {
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .character-card:hover .delete-btn,
+        .scene-card:hover .delete-btn {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Background -->
+    <div class="bg-animation"></div>
+
+    <!-- Notification -->
+    <div id="notification" class="notification">
+        <i class="fas fa-check-circle text-green-400 text-xl"></i>
+        <span id="notificationText">تم الحفظ بنجاح</span>
+    </div>
+
+    <!-- Hamburger -->
+    <div class="fixed top-6 right-6 z-50">
+        <div class="hamburger" id="hamburgerBtn">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+    </div>
+
+    <!-- Overlay -->
+    <div class="menu-overlay" id="menuOverlay"></div>
+
+    <!-- Side Menu -->
+    <div class="side-menu glass" id="sideMenu">
+        <h2 class="text-2xl font-bold mb-8 text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-pink-500">القائمة</h2>
+        
+        <nav class="space-y-3">
+            <button onclick="scrollToSection('workInfo')" class="w-full text-right py-3 px-4 rounded-lg hover:bg-white/10 transition flex items-center gap-3">
+                <i class="fas fa-film text-cyan-400 w-6"></i>
+                <span>معلومات العمل</span>
+            </button>
+            <button onclick="scrollToSection('ratingsSection')" class="w-full text-right py-3 px-4 rounded-lg hover:bg-white/10 transition flex items-center gap-3">
+                <i class="fas fa-star text-yellow-400 w-6"></i>
+                <span>التقييمات</span>
+            </button>
+            <button onclick="scrollToSection('charactersSection')" class="w-full text-right py-3 px-4 rounded-lg hover:bg-white/10 transition flex items-center gap-3">
+                <i class="fas fa-users text-pink-400 w-6"></i>
+                <span>الشخصيات</span>
+            </button>
+            <button onclick="scrollToSection('scenesSection')" class="w-full text-right py-3 px-4 rounded-lg hover:bg-white/10 transition flex items-center gap-3">
+                <i class="fas fa-image text-purple-400 w-6"></i>
+                <span>المشاهد</span>
+            </button>
+            <button onclick="scrollToSection('whyWatchSection')" class="w-full text-right py-3 px-4 rounded-lg hover:bg-white/10 transition flex items-center gap-3">
+                <i class="fas fa-heart text-red-400 w-6"></i>
+                <span>لماذا تشاهده</span>
+            </button>
+            <button onclick="addCustomSection()" class="w-full text-right py-3 px-4 rounded-lg hover:bg-white/10 transition flex items-center gap-3">
+                <i class="fas fa-plus text-green-400 w-6"></i>
+                <span>قسم مخصص</span>
+            </button>
+        </nav>
+
+        <div class="mt-8 pt-8 border-t border-white/10">
+            <button onclick="saveReview()" class="w-full py-3 bg-gradient-to-r from-cyan-500 to-pink-500 rounded-lg font-bold hover:shadow-lg hover:shadow-cyan-500/50 transition flex items-center justify-center gap-2">
+                <i class="fas fa-save"></i>
+                <span>حفظ المراجعة</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="container mx-auto px-4 py-8 max-w-7xl">
+
+        <!-- Header -->
+        <header class="text-center mb-12 pt-8">
+            <h1 class="text-5xl font-black mb-4 text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-pink-500 to-purple-600">
+                CineReview Pro
+            </h1>
+            <p class="text-white/60 text-lg">منصة التقييم السينمائي الاحترافية</p>
+        </header>
+
+        <!-- AI Toggle -->
+        <div class="glass rounded-2xl p-6 mb-8 max-w-2xl mx-auto">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-3">
+                    <i class="fas fa-robot text-2xl text-cyan-400 ai-pulse"></i>
+                    <div>
+                        <h3 class="font-bold text-lg">وضع الذكاء الاصطناعي</h3>
+                        <p class="text-sm text-white/60">جلب البيانات تلقائياً</p>
+                    </div>
+                </div>
+                <div class="toggle-switch" id="aiToggle" onclick="toggleAI()"></div>
+            </div>
+            
+            <div id="aiSearchBox" class="hidden">
+                <div class="flex gap-2">
+                    <input type="text" id="aiSearchInput" placeholder="ابحث عن فيلم، مسلسل، أنمي..." class="glass-input flex-1">
+                    <button onclick="searchAI()" class="px-6 py-3 bg-cyan-500 rounded-lg hover:bg-cyan-600 transition">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+                <div id="aiResults" class="mt-4 space-y-2"></div>
+            </div>
+        </div>
+
+        <!-- Work Info Section -->
+        <section id="workInfo" class="glass rounded-3xl p-8 mb-8">
+            <div class="flex flex-col lg:flex-row gap-8">
+                
+                <!-- Poster -->
+                <div class="flex-shrink-0 mx-auto lg:mx-0 text-center">
+                    <div class="poster-wrapper" id="posterWrapper">
+                        <div class="light-border" id="lightBorder"></div>
+                        <div class="poster-container" id="posterContainer">
+                            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='450'%3E%3Crect fill='%231a1a2e' width='300' height='450'/%3E%3Ctext fill='%23ffffff' font-family='Arial' font-size='20' x='50%25' y='50%25' text-anchor='middle'%3Eاضغط لتغيير الصورة%3C/text%3E%3C/svg%3E" 
+                                 alt="Poster" class="poster-image" id="posterImage">
+                        </div>
+                        <input type="file" id="posterInput" class="hidden" accept="image/*">
+                    </div>
+                    <p class="text-sm text-white/50 mt-4">اضغط مطولاً للإضاءة • اضغط للتغيير</p>
+                </div>
+
+                <!-- Info -->
+                <div class="flex-1 space-y-6">
+                    <!-- Tabs -->
+                    <div class="flex gap-4 border-b border-white/10">
+                        <button class="tab-btn active" onclick="switchTab('textTab', this)">عنوان إنجليزي</button>
+                        <button class="tab-btn" onclick="switchTab('logoTab', this)">لوجو</button>
+                    </div>
+
+                    <div id="textTab" class="tab-content active">
+                        <input type="text" id="englishTitle" placeholder="العنوان بالإنجليزية..." class="glass-input text-2xl font-bold mb-4">
+                    </div>
+
+                    <div id="logoTab" class="tab-content">
+                        <div class="border-2 border-dashed border-white/20 rounded-lg p-8 text-center cursor-pointer hover:border-cyan-400 transition mb-4" onclick="document.getElementById('logoInput').click()">
+                            <i class="fas fa-cloud-upload-alt text-4xl mb-2 text-white/40"></i>
+                            <p>اضغط لرفع اللوجو</p>
+                            <input type="file" id="logoInput" class="hidden" accept="image/*">
+                        </div>
+                        <img id="logoPreview" class="max-h-24 mx-auto hidden rounded">
+                    </div>
+
+                    <input type="text" id="arabicTitle" placeholder="العنوان بالعربية..." class="glass-input text-xl font-bold">
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <select id="workType" class="glass-input">
+                            <option value="">اختر النوع...</option>
+                            <option value="movie">🎬 فيلم</option>
+                            <option value="series">📺 مسلسل</option>
+                            <option value="anime">🎌 أنمي</option>
+                            <option value="game">🎮 لعبة</option>
+                        </select>
+
+                        <input type="date" id="releaseDate" class="glass-input">
+                        <input type="text" id="director" placeholder="المخرج..." class="glass-input">
+                        <input type="text" id="studio" placeholder="الاستوديو..." class="glass-input">
+                        
+                        <select id="ageRating" class="glass-input">
+                            <option value="">التصنيف العمري...</option>
+                            <option value="g">G - عام</option>
+                            <option value="pg">PG - إرشادي</option>
+                            <option value="pg13">PG-13 - +13</option>
+                            <option value="r">R - +17</option>
+                            <option value="nc17">NC-17 - بالغ فقط</option>
+                        </select>
+
+                        <input type="text" id="genre" placeholder="التصنيف (مثال: أكشن، دراما)..." class="glass-input">
+                    </div>
+
+                    <textarea id="synopsis" placeholder="القصة (الملخص)..." rows="4" class="glass-input resize-none"></textarea>
+
+                    <div class="flex gap-3">
+                        <button onclick="editWorkInfo()" class="px-6 py-2 rounded-lg bg-white/10 hover:bg-white/20 transition flex items-center gap-2">
+                            <i class="fas fa-edit"></i>
+                            <span>تعديل</span>
+                        </button>
+                        <button onclick="document.getElementById('posterInput').click()" class="px-6 py-2 rounded-lg bg-white/10 hover:bg-white/20 transition flex items-center gap-2">
+                            <i class="fas fa-image"></i>
+                            <span>تغيير الصورة</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Spoiler System -->
+        <div class="glass rounded-2xl p-6 mb-8">
+            <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+                <i class="fas fa-exclamation-triangle text-yellow-400"></i>
+                نظام الحرق
+            </h3>
+            <div class="flex gap-6 flex-wrap mb-4">
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="radio" name="spoiler" value="none" checked onchange="handleSpoilerChange(this)" class="w-4 h-4 accent-cyan-400">
+                    <span>لا يحتوي على حرق</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="radio" name="spoiler" value="has" onchange="handleSpoilerChange(this)" class="w-4 h-4 accent-pink-400">
+                    <span>يحتوي على حرق</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="radio" name="spoiler" value="partial" onchange="handleSpoilerChange(this)" class="w-4 h-4 accent-purple-400">
+                    <span>تحديد جزئية الحرق</span>
+                </label>
+            </div>
+            <div id="spoilerDetailsBox" class="hidden">
+                <input type="text" id="spoilerDetails" placeholder="اكتب الجزئيات المحروقة..." class="glass-input">
+            </div>
+        </div>
+
+        <!-- Ratings Section -->
+        <section id="ratingsSection" class="glass rounded-3xl p-8 mb-8">
+            <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
+                <i class="fas fa-star text-yellow-400"></i>
+                التقييمات التفصيلية (من 10)
+            </h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8" id="ratingsGrid">
+                <!-- Rating items will be generated by JS -->
+            </div>
+
+            <div class="mb-6">
+                <label class="block mb-3 font-bold">نوع عرض التقييم:</label>
+                <select id="ratingDisplayType" onchange="updateRatingDisplay()" class="glass-input md:w-1/2">
+                    <option value="bars">أشرطة عادية (افتراضي)</option>
+                    <option value="single">شريط واحد كبير</option>
+                    <option value="hexagon">شكل سداسي (Radar)</option>
+                    <option value="circle">شكل دائري واحد</option>
+                    <option value="circles">شكل دائري لكل التقييمات</option>
+                </select>
+            </div>
+
+            <div id="ratingVisualization" class="glass-strong rounded-2xl p-6 min-h-[300px] flex items-center justify-center">
+                <!-- Visualization content -->
+            </div>
+        </section>
+
+        <!-- Ethical Ratings -->
+        <section class="glass rounded-3xl p-8 mb-8">
+            <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
+                <i class="fas fa-shield-alt text-green-400"></i>
+                التقييمات الأخلاقية (7 مستويات)
+            </h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6" id="ethicalGrid">
+                <!-- Generated by JS -->
+            </div>
+        </section>
+
+        <!-- Final Score -->
+        <section class="glass rounded-3xl p-8 mb-8 text-center">
+            <h2 class="text-2xl font-bold mb-6">التقييم النهائي</h2>
+            
+            <div class="flex flex-col items-center gap-6">
+                <div id="finalScoreDisplay" class="final-score">50</div>
+                
+                <button onclick="calculateFinalScore()" class="calculate-btn px-8 py-4 rounded-full text-xl font-bold shadow-lg hover:shadow-cyan-500/50 transition transform hover:scale-105 flex items-center gap-2">
+                    <i class="fas fa-calculator"></i>
+                    <span>🧮 احسب تلقائياً</span>
+                </button>
+                
+                <p class="text-white/60 text-sm">متوسط التقييمات × 10</p>
+            </div>
+        </section>
+
+        <!-- Personal Review -->
+        <section class="glass rounded-3xl p-8 mb-8">
+            <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
+                <i class="fas fa-pen text-purple-400"></i>
+                تقييمك الشخصي
+            </h2>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block mb-2 text-white/80">تقييمك العام</label>
+                    <textarea id="personalReview" rows="6" placeholder="اكتب رأيك وتقييمك الشخصي هنا..." class="glass-input resize-none"></textarea>
+                </div>
+                
+                <div>
+                    <label class="block mb-2 text-white/80">تعليقك</label>
+                    <input type="text" id="personalComment" placeholder="تعليق مختصر..." class="glass-input">
+                </div>
+            </div>
+        </section>
+
+        <!-- Characters -->
+        <section id="charactersSection" class="glass rounded-3xl p-8 mb-8">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold flex items-center gap-2">
+                    <i class="fas fa-users text-pink-400"></i>
+                    الشخصيات
+                </h2>
+                <button onclick="addCharacter()" class="px-4 py-2 bg-pink-500 rounded-lg hover:bg-pink-600 transition flex items-center gap-2">
+                    <i class="fas fa-plus"></i>
+                    <span>إضافة</span>
+                </button>
+            </div>
+
+            <div id="charactersList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Characters added here -->
+            </div>
+        </section>
+
+        <!-- Scenes -->
+        <section id="scenesSection" class="glass rounded-3xl p-8 mb-8">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold flex items-center gap-2">
+                    <i class="fas fa-image text-purple-400"></i>
+                    المشاهد
+                </h2>
+                <button onclick="addScene()" class="px-4 py-2 bg-purple-500 rounded-lg hover:bg-purple-600 transition flex items-center gap-2">
+                    <i class="fas fa-plus"></i>
+                    <span>إضافة</span>
+                </button>
+            </div>
+
+            <div id="scenesList" class="space-y-4">
+                <!-- Scenes added here -->
+            </div>
+        </section>
+
+        <!-- Why Watch -->
+        <section id="whyWatchSection" class="glass rounded-3xl p-8 mb-8">
+            <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
+                <i class="fas fa-heart text-red-400"></i>
+                لماذا تشاهده؟
+            </h2>
+
+            <div class="space-y-4">
+                <textarea id="whyWatchText" placeholder="اكتب لماذا يجب مشاهدة هذا العمل..." rows="4" class="glass-input resize-none"></textarea>
+                
+                <div class="border-2 border-dashed border-white/20 rounded-lg p-6 text-center cursor-pointer hover:border-yellow-400 transition" onclick="document.getElementById('whyWatchImages').click()">
+                    <i class="fas fa-images text-3xl mb-2 text-white/40"></i>
+                    <p>أضف صور (يمكن اختيار متعدد)</p>
+                    <input type="file" id="whyWatchImages" class="hidden" accept="image/*" multiple onchange="handleWhyWatchImages(this)">
+                </div>
+                
+                <div id="whyWatchImagesPreview" class="flex gap-2 flex-wrap mt-4"></div>
+                
+                <div class="mt-4">
+                    <label class="block mb-2 text-white/80">منشن الشخصيات:</label>
+                    <select id="mentionCharacters" multiple class="glass-input h-32">
+                        <option value="">اختر الشخصيات...</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <!-- Custom Sections -->
+        <div id="customSectionsContainer"></div>
+
+    </div>
+
+    <!-- Floating Save Button -->
+    <button onclick="saveReview()" class="fixed bottom-6 left-6 z-40 glass-strong px-6 py-4 rounded-full text-lg font-bold hover:scale-110 transition shadow-lg hover:shadow-cyan-500/50 flex items-center gap-2 group">
+        <i class="fas fa-save text-cyan-400 group-hover:animate-bounce"></i>
+        <span>💾 حفظ</span>
+    </button>
+
+    <script>
+        // Data Store
+        let reviewData = {
+            workInfo: {},
+            ratings: {},
+            ethical: { jenta: 7, allka: 7, fki: 7 },
+            characters: [],
+            scenes: [],
+            customSections: []
+        };
+
+        // Rating Categories
+        const ratingCategories = [
+            { key: 'story', label: 'القصة', icon: 'fa-book', color: '#00d4ff' },
+            { key: 'characters', label: 'الشخصيات', icon: 'fa-theater-masks', color: '#ff006e' },
+            { key: 'dialogues', label: 'الحوارات', icon: 'fa-comments', color: '#8338ec' },
+            { key: 'direction', label: 'الإخراج', icon: 'fa-video', color: '#06ffa5' },
+            { key: 'visuals', label: 'الرسوم والتحريك', icon: 'fa-palette', color: '#ffbe0b' },
+            { key: 'music', label: 'الموسيقى', icon: 'fa-music', color: '#3a86ff' },
+            { key: 'atmosphere', label: 'الجو العام', icon: 'fa-cloud-sun', color: '#ff006e' },
+            { key: 'cinematography', label: 'التصوير البصري', icon: 'fa-camera', color: '#fb5607' },
+            { key: 'pacing', label: 'الإيقاع', icon: 'fa-bolt', color: '#8338ec' },
+            { key: 'enjoyment', label: 'المتعة الشخصية', icon: 'fa-smile', color: '#00d4ff' }
+        ];
+
+        // Ethical Categories
+        const ethicalCategories = [
+            { key: 'jenta', label: 'Jenta (التقبيل)', icon: '💋' },
+            { key: 'allka', label: 'Allka (اللقطات المخلة)', icon: '🚫' },
+            { key: 'fki', label: 'F.K.I (الانحراف)', icon: '🔞' }
+        ];
+
+        const ethicalLevels = [
+            { value: 1, label: 'لا يحتمل', color: '#ff0040' },
+            { value: 2, label: 'شديد', color: '#ff3366' },
+            { value: 3, label: 'متوسط', color: '#ff6699' },
+            { value: 4, label: 'يوجد به', color: '#ff99cc' },
+            { value: 5, label: 'لا بأس به', color: '#ffff66', textColor: '#000' },
+            { value: 6, label: 'نظيف نسبياً', color: '#99ff99', textColor: '#000' },
+            { value: 7, label: 'لا يوجد', color: '#00ff88' }
+        ];
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            initRatings();
+            initEthicalRatings();
+            initPosterEffect();
+            initMenu();
+            initFileInputs();
+        });
+
+        // Initialize Ratings
+        function initRatings() {
+            const container = document.getElementById('ratingsGrid');
+            
+            ratingCategories.forEach(cat => {
+                const div = document.createElement('div');
+                div.className = 'rating-item';
+                div.innerHTML = `
+                    <div class="flex justify-between mb-2">
+                        <label class="flex items-center gap-2 font-bold">
+                            <i class="fas ${cat.icon}" style="color: ${cat.color}"></i>
+                            <span>${cat.label}</span>
+                        </label>
+                        <span class="rating-value font-bold text-lg" style="color: ${cat.color}" id="val-${cat.key}">5.0</span>
+                    </div>
+                    <input type="range" min="0" max="10" step="0.1" value="5" class="rating-slider" 
+                           data-category="${cat.key}" oninput="updateRating('${cat.key}', this.value)">
+                    <div class="rating-bar mt-2">
+                        <div class="rating-fill" id="fill-${cat.key}" style="width: 50%; background: ${cat.color}"></div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+            
+            updateRatingDisplay();
+        }
+
+        // Update Single Rating
+        function updateRating(key, value) {
+            document.getElementById(`val-${key}`).textContent = parseFloat(value).toFixed(1);
+            document.getElementById(`fill-${key}`).style.width = (value * 10) + '%';
+            reviewData.ratings[key] = value;
+        }
+
+        // Initialize Ethical Ratings
+        function initEthicalRatings() {
+            const container = document.getElementById('ethicalGrid');
+            
+            ethicalCategories.forEach(cat => {
+                const div = document.createElement('div');
+                div.className = 'ethical-rating';
+                div.innerHTML = `
+                    <label class="flex items-center gap-2 mb-3 text-lg font-bold">
+                        <span class="text-2xl">${cat.icon}</span>
+                        <span>${cat.label}</span>
+                    </label>
+                    <div class="space-y-2" id="ethical-${cat.key}">
+                        ${ethicalLevels.map(level => `
+                            <div class="ethical-option cursor-pointer p-3 rounded-lg flex justify-between items-center ${level.value === 7 ? 'selected' : ''}" 
+                                 onclick="selectEthical('${cat.key}', ${level.value})"
+                                 data-value="${level.value}">
+                                <span>${level.label}</span>
+                                <div class="w-4 h-4 rounded-full" style="background: ${level.color}"></div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // Select Ethical Level
+        function selectEthical(type, level) {
+            const container = document.getElementById(`ethical-${type}`);
+            const options = container.querySelectorAll('.ethical-option');
+            
+            options.forEach(opt => {
+                if (parseInt(opt.dataset.value) === level) {
+                    opt.classList.add('selected');
+                } else {
+                    opt.classList.remove('selected');
+                }
+            });
+            
+            reviewData.ethical[type] = level;
+        }
+
+        // Poster Effect
+        function initPosterEffect() {
+            const wrapper = document.getElementById('posterWrapper');
+            const container = document.getElementById('posterContainer');
+            const lightBorder = document.getElementById('lightBorder');
+            let pressTimer;
+            let isLongPress = false;
+
+            function startPress(e) {
+                if (e.target.tagName === 'INPUT') return;
+                isLongPress = false;
+                wrapper.classList.add('pressing');
+                lightBorder.classList.add('active');
+                
+                pressTimer = setTimeout(() => {
+                    isLongPress = true;
+                }, 500);
+            }
+
+            function endPress(e) {
+                clearTimeout(pressTimer);
+                wrapper.classList.remove('pressing');
+                lightBorder.classList.remove('active');
+                
+                if (!isLongPress) {
+                    // Short click - change image
+                    document.getElementById('posterInput').click();
+                }
+            }
+
+            // Mouse events
+            container.addEventListener('mousedown', startPress);
+            container.addEventListener('mouseup', endPress);
+            container.addEventListener('mouseleave', () => {
+                clearTimeout(pressTimer);
+                wrapper.classList.remove('pressing');
+                lightBorder.classList.remove('active');
+            });
+
+            // Touch events
+            container.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                startPress(e);
+            });
+            container.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                endPress(e);
+            });
+
+            // File input
+            document.getElementById('posterInput').addEventListener('change', function(e) {
+                if (e.target.files && e.target.files[0]) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        document.getElementById('posterImage').src = e.target.result;
+                    };
+                    reader.readAsDataURL(e.target.files[0]);
+                }
+            });
+        }
+
+        // AI Toggle
+        function toggleAI() {
+            const toggle = document.getElementById('aiToggle');
+            const searchBox = document.getElementById('aiSearchBox');
+            
+            toggle.classList.toggle('active');
+            searchBox.classList.toggle('hidden');
+        }
+
+        // AI Search
+        function searchAI() {
+            const query = document.getElementById('aiSearchInput').value;
+            const results = document.getElementById('aiResults');
+            
+            if (!query) return;
+            
+            results.innerHTML = '<div class="text-center py-4"><div class="loading"></div><p class="mt-2 text-sm text-white/60">جاري البحث...</p></div>';
+            
+            setTimeout(() => {
+                const mockResults = [
+                    { title: 'Inception', year: '2010', director: 'Christopher Nolan', type: 'movie' },
+                    { title: 'Interstellar', year: '2014', director: 'Christopher Nolan', type: 'movie' }
+                ];
+                
+                results.innerHTML = mockResults.map(item => `
+                    <div class="glass p-4 rounded-lg cursor-pointer hover:bg-white/10 transition" onclick="selectAIResult('${item.title}')">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h4 class="font-bold text-cyan-400">${item.title}</h4>
+                                <p class="text-sm text-white/60">${item.year} • ${item.director}</p>
+                            </div>
+                            <span class="text-xs bg-white/10 px-2 py-1 rounded">${item.type}</span>
+                        </div>
+                    </div>
+                `).join('');
+            }, 1000);
+        }
+
+        function selectAIResult(title) {
+            document.getElementById('englishTitle').value = title;
+            document.getElementById('workType').value = 'movie';
+            document.getElementById('director').value = 'Christopher Nolan';
+            
+            showNotification('تم استيراد البيانات بنجاح');
+            
+            setTimeout(() => {
+                document.getElementById('aiSearchBox').classList.add('hidden');
+                document.getElementById('aiToggle').classList.remove('active');
+            }, 500);
+        }
+
+        // Tab Switching
+        function switchTab(tabId, btn) {
+            // Remove active from all tabs
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            // Add active to clicked
+            btn.classList.add('active');
+            document.getElementById(tabId).classList.add('active');
+        }
+
+        // Spoiler Handler
+        function handleSpoilerChange(radio) {
+            const detailsBox = document.getElementById('spoilerDetailsBox');
+            if (radio.value === 'partial') {
+                detailsBox.classList.remove('hidden');
+            } else {
+                detailsBox.classList.add('hidden');
+            }
+        }
+
+        // Calculate Final Score
+        function calculateFinalScore() {
+            const sliders = document.querySelectorAll('.rating-slider');
+            let total = 0;
+            
+            sliders.forEach(slider => {
+                total += parseFloat(slider.value);
+            });
+            
+            const average = total / sliders.length;
+            const finalScore = Math.round(average * 10);
+            
+            // Animate
+            const display = document.getElementById('finalScoreDisplay');
+            let current = 0;
+            const increment = finalScore / 30;
+            
+            const timer = setInterval(() => {
+                current += increment;
+                if (current >= finalScore) {
+                    current = finalScore;
+                    clearInterval(timer);
+                    
+                    display.style.transform = 'scale(1.2)';
+                    setTimeout(() => display.style.transform = 'scale(1)', 300);
+                }
+                display.textContent = Math.round(current);
+            }, 30);
+        }
+
+        // Rating Visualization
+        function updateRatingDisplay() {
+            const type = document.getElementById('ratingDisplayType').value;
+            const container = document.getElementById('ratingVisualization');
+            
+            const ratings = {};
+            document.querySelectorAll('.rating-slider').forEach(slider => {
+                ratings[slider.dataset.category] = parseFloat(slider.value);
+            });
+            
+            switch(type) {
+                case 'bars':
+                    renderBars(container, ratings);
+                    break;
+                case 'single':
+                    renderSingleBar(container, ratings);
+                    break;
+                case 'hexagon':
+                    renderHexagon(container, ratings);
+                    break;
+                case 'circle':
+                    renderCircle(container, ratings);
+                    break;
+                case 'circles':
+                    renderCircles(container, ratings);
+                    break;
+            }
+        }
+
+        function renderBars(container, ratings) {
+            const cats = ratingCategories;
+            container.innerHTML = `<div class="w-full space-y-3 max-w-2xl">
+                ${cats.map(cat => `
+                    <div class="flex items-center gap-3">
+                        <span class="w-32 text-sm text-white/80">${cat.label}</span>
+                        <div class="flex-grow rating-bar">
+                            <div class="rating-fill" style="width: ${ratings[cat.key] * 10}%; background: ${cat.color}"></div>
+                        </div>
+                        <span class="w-12 text-left font-bold" style="color: ${cat.color}">${ratings[cat.key].toFixed(1)}</span>
+                    </div>
+                `).join('')}
+            </div>`;
+        }
+
+        function renderSingleBar(container, ratings) {
+            const avg = Object.values(ratings).reduce((a, b) => a + b, 0) / Object.values(ratings).length;
+            container.innerHTML = `
+                <div class="text-center">
+                    <div class="text-6xl font-bold mb-4 text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-pink-500">
+                        ${avg.toFixed(1)}
+                    </div>
+                    <div class="w-full max-w-md h-8 bg-white/10 rounded-full overflow-hidden mx-auto">
+                        <div class="h-full bg-gradient-to-r from-cyan-400 via-purple-500 to-pink-500 transition-all duration-1000" 
+                             style="width: ${avg * 10}%"></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderHexagon(container, ratings) {
+            const values = ratingCategories.map(cat => ratings[cat.key]);
+            const max = 10;
+            const sides = values.length;
+            const angleStep = (Math.PI * 2) / sides;
+            const center = 150;
+            const radius = 100;
+            
+            let points = '';
+            values.forEach((val, i) => {
+                const angle = i * angleStep - Math.PI / 2;
+                const r = (val / max) * radius;
+                const x = center + r * Math.cos(angle);
+                const y = center + r * Math.sin(angle);
+                points += `${x},${y} `;
+            });
+            
+            // Background grid
+            let gridLines = '';
+            for (let j = 1; j <= 5; j++) {
+                let gridPoints = '';
+                for (let i = 0; i < sides; i++) {
+                    const angle = i * angleStep - Math.PI / 2;
+                    const r = (j * 2 / 10) * radius;
+                    const x = center + r * Math.cos(angle);
+                    const y = center + r * Math.sin(angle);
+                    gridPoints += `${x},${y} `;
+                }
+                gridLines += `<polygon points="${gridPoints}" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>`;
+            }
+            
+            container.innerHTML = `
+                <svg class="w-full max-w-md mx-auto" viewBox="0 0 300 300">
+                    ${gridLines}
+                    <polygon points="${points}" fill="rgba(0,212,255,0.3)" stroke="#00d4ff" stroke-width="2"/>
+                    ${values.map((val, i) => {
+                        const angle = i * angleStep - Math.PI / 2;
+                        const r = radius;
+                        const y = center + r * Math.sin(angle);
+                        return `<line x1="${center}" y1="${center}" x2="${x}" y2="${y}" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>`;
+                    }).join('')}
+                    ${values.map((val, i) => {
+                        const angle = i * angleStep - Math.PI / 2;
+                        const r = (val / max) * radius;
+                        const x = center + r * Math.cos(angle);
+                        const y = center + r * Math.sin(angle);
+                        const label = ratingCategories[i].label;
+                        const lx = center + (radius + 20) * Math.cos(angle);
+                        const ly = center + (radius + 20) * Math.sin(angle);
+                        return `<circle cx="${x}" cy="${y}" r="4" fill="#00d4ff"/>
+                                <text x="${lx}" y="${ly}" fill="rgba(255,255,255,0.7)" font-size="9" text-anchor="middle" dominant-baseline="middle">${label}</text>`;
+                    }).join('')}
+                </svg>
+            `;
+        }
+
+        function renderCircle(container, ratings) {
+            const avg = Object.values(ratings).reduce((a, b) => a + b, 0) / Object.values(ratings).length;
+            const pct = avg / 10;
+            const r = 80;
+            const circ = 2 * Math.PI * r;
+            const dash = pct * circ;
+            container.innerHTML = `
+                <div class="flex flex-col items-center">
+                    <svg width="220" height="220" viewBox="0 0 220 220">
+                        <circle cx="110" cy="110" r="${r}" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="16"/>
+                        <circle cx="110" cy="110" r="${r}" fill="none" stroke="url(#grad1)" stroke-width="16"
+                            stroke-dasharray="${dash} ${circ}" stroke-dashoffset="${circ / 4}"
+                            stroke-linecap="round" transform="rotate(-90 110 110)"/>
+                        <defs>
+                            <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" style="stop-color:#00d4ff"/>
+                                <stop offset="100%" style="stop-color:#ff006e"/>
+                            </linearGradient>
+                        </defs>
+                        <text x="110" y="105" text-anchor="middle" fill="white" font-size="32" font-weight="bold">${avg.toFixed(1)}</text>
+                        <text x="110" y="130" text-anchor="middle" fill="rgba(255,255,255,0.5)" font-size="13">/ 10</text>
+                    </svg>
+                </div>
+            `;
+        }
+
+        function renderCircles(container, ratings) {
+            container.innerHTML = `
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-4 w-full">
+                    ${ratingCategories.map(cat => {
+                        const val = ratings[cat.key];
+                        const pct = val / 10;
+                        const r = 35;
+                        const circ = 2 * Math.PI * r;
+                        const dash = pct * circ;
+                        return `
+                            <div class="flex flex-col items-center gap-2">
+                                <svg width="90" height="90" viewBox="0 0 90 90">
+                                    <circle cx="45" cy="45" r="${r}" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="6"/>
+                                    <circle cx="45" cy="45" r="${r}" fill="none" stroke="${cat.color}" stroke-width="6"
+                                        stroke-dasharray="${dash} ${circ}" stroke-linecap="round"
+                                        transform="rotate(-90 45 45)"/>
+                                    <text x="45" y="49" text-anchor="middle" fill="white" font-size="14" font-weight="bold">${val.toFixed(1)}</text>
+                                </svg>
+                                <span class="text-xs text-white/70 text-center">${cat.label}</span>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        // Menu
+        function initMenu() {
+            const hamburger = document.getElementById('hamburgerBtn');
+            const sideMenu = document.getElementById('sideMenu');
+            const overlay = document.getElementById('menuOverlay');
+
+            hamburger.addEventListener('click', () => {
+                hamburger.classList.toggle('active');
+                sideMenu.classList.toggle('open');
+                overlay.classList.toggle('open');
+            });
+
+            overlay.addEventListener('click', () => {
+                hamburger.classList.remove('active');
+                sideMenu.classList.remove('open');
+                overlay.classList.remove('open');
+            });
+        }
+
+        function scrollToSection(id) {
+            document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+            document.getElementById('hamburgerBtn').classList.remove('active');
+            document.getElementById('sideMenu').classList.remove('open');
+            document.getElementById('menuOverlay').classList.remove('open');
+        }
+
+        // File Inputs
+        function initFileInputs() {
+            // Logo input
+            document.getElementById('logoInput').addEventListener('change', function(e) {
+                if (e.target.files && e.target.files[0]) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const preview = document.getElementById('logoPreview');
+                        preview.src = e.target.result;
+                        preview.classList.remove('hidden');
+                    };
+                    reader.readAsDataURL(e.target.files[0]);
+                }
+            });
+        }
+
+        // Add Character
+        function addCharacter() {
+            const id = Date.now();
+            const card = document.createElement('div');
+            card.className = 'character-card glass rounded-2xl p-4 relative';
+            card.id = `char-${id}`;
+            card.innerHTML = `
+                <button class="delete-btn absolute top-3 left-3 w-7 h-7 bg-red-500/80 rounded-full flex items-center justify-center hover:bg-red-600 transition"
+                    onclick="deleteCharacter(${id})">
+                    <i class="fas fa-times text-xs"></i>
+                </button>
+                <div class="flex flex-col items-center gap-3">
+                    <div class="relative cursor-pointer" onclick="document.getElementById('charImg-${id}').click()">
+                        <div class="w-24 h-24 rounded-full bg-white/10 flex items-center justify-center overflow-hidden border-2 border-white/20 hover:border-cyan-400 transition" id="charImgPreview-${id}">
+                            <i class="fas fa-user text-3xl text-white/30"></i>
+                        </div>
+                        <div class="absolute bottom-0 right-0 w-7 h-7 bg-cyan-500 rounded-full flex items-center justify-center">
+                            <i class="fas fa-camera text-xs"></i>
+                        </div>
+                    </div>
+                    <input type="file" id="charImg-${id}" class="hidden" accept="image/*" onchange="setCharImage(${id}, this)">
+                    <input type="text" placeholder="اسم الشخصية..." class="glass-input text-center font-bold" id="charName-${id}">
+                    <input type="text" placeholder="الدور..." class="glass-input text-center text-sm" id="charRole-${id}">
+                    <textarea placeholder="وصف الشخصية..." rows="3" class="glass-input resize-none text-sm" id="charDesc-${id}"></textarea>
+                    <select class="glass-input" id="charType-${id}">
+                        <option value="">نوع الشخصية...</option>
+                        <option value="main">بطل رئيسي</option>
+                        <option value="support">شخصية مساعدة</option>
+                        <option value="villain">الشرير</option>
+                        <option value="side">شخصية ثانوية</option>
+                    </select>
+                </div>
+            `;
+            document.getElementById('charactersList').appendChild(card);
+            updateMentionCharacters();
+        }
+
+        function setCharImage(id, input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const preview = document.getElementById(`charImgPreview-${id}`);
+                    preview.innerHTML = `<img src="${e.target.result}" class="w-full h-full object-cover">`;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function deleteCharacter(id) {
+            const card = document.getElementById(`char-${id}`);
+            card.style.transform = 'scale(0)';
+            card.style.opacity = '0';
+            card.style.transition = 'all 0.3s';
+            setTimeout(() => card.remove(), 300);
+            updateMentionCharacters();
+        }
+
+        function updateMentionCharacters() {
+            const select = document.getElementById('mentionCharacters');
+            const nameInputs = document.querySelectorAll('[id^="charName-"]');
+            select.innerHTML = '<option value="">اختر الشخصيات...</option>';
+            nameInputs.forEach(input => {
+                if (input.value) {
+                    const opt = document.createElement('option');
+                    opt.value = input.value;
+                    opt.textContent = input.value;
+                    select.appendChild(opt);
+                }
+            });
+        }
+
+        // Add Scene
+        function addScene() {
+            const id = Date.now();
+            const card = document.createElement('div');
+            card.className = 'scene-card glass rounded-2xl p-4 relative';
+            card.id = `scene-${id}`;
+            card.innerHTML = `
+                <button class="delete-btn absolute top-3 left-3 w-7 h-7 bg-red-500/80 rounded-full flex items-center justify-center hover:bg-red-600 transition"
+                    onclick="deleteScene(${id})">
+                    <i class="fas fa-times text-xs"></i>
+                </button>
+                <div class="flex flex-col md:flex-row gap-4">
+                    <div class="flex-shrink-0 cursor-pointer" onclick="document.getElementById('sceneImg-${id}').click()">
+                        <div class="w-full md:w-48 h-32 rounded-xl bg-white/10 flex items-center justify-center overflow-hidden border-2 border-white/20 hover:border-purple-400 transition" id="sceneImgPreview-${id}">
+                            <i class="fas fa-image text-3xl text-white/30"></i>
+                        </div>
+                        <input type="file" id="sceneImg-${id}" class="hidden" accept="image/*" onchange="setSceneImage(${id}, this)">
+                    </div>
+                    <div class="flex-1 space-y-3">
+                        <input type="text" placeholder="عنوان المشهد..." class="glass-input font-bold" id="sceneTitle-${id}">
+                        <textarea placeholder="وصف المشهد..." rows="3" class="glass-input resize-none text-sm" id="sceneDesc-${id}"></textarea>
+                        <div class="flex gap-3">
+                            <select class="glass-input" id="sceneType-${id}">
+                                <option value="">نوع المشهد...</option>
+                                <option value="action">أكشن</option>
+                                <option value="emotional">عاطفي</option>
+                                <option value="comedy">كوميدي</option>
+                                <option value="dramatic">درامي</option>
+                                <option value="climax">ذروة</option>
+                            </select>
+                            <select class="glass-input" id="sceneSpoiler-${id}">
+                                <option value="no">بدون حرق</option>
+                                <option value="yes">يحتوي حرق</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('scenesList').appendChild(card);
+        }
+
+        function setSceneImage(id, input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const preview = document.getElementById(`sceneImgPreview-${id}`);
+                    preview.innerHTML = `<img src="${e.target.result}" class="w-full h-full object-cover">`;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function deleteScene(id) {
+            const card = document.getElementById(`scene-${id}`);
+            card.style.transform = 'scale(0.95)';
+            card.style.opacity = '0';
+            card.style.transition = 'all 0.3s';
+            setTimeout(() => card.remove(), 300);
+        }
+
+        // Why Watch Images
+        function handleWhyWatchImages(input) {
+            const preview = document.getElementById('whyWatchImagesPreview');
+            Array.from(input.files).forEach(file => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'relative';
+                    wrapper.innerHTML = `
+                        <img src="${e.target.result}" class="w-24 h-24 object-cover rounded-lg border border-white/20">
+                        <button onclick="this.parentElement.remove()" class="absolute -top-2 -right-2 w-6 h-6 bg-red-500 rounded-full text-xs flex items-center justify-center hover:bg-red-600 transition">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    `;
+                    preview.appendChild(wrapper);
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // Custom Section
+        function addCustomSection() {
+            const id = Date.now();
+            const container = document.getElementById('customSectionsContainer');
+            const section = document.createElement('section');
+            section.className = 'glass rounded-3xl p-8 mb-8';
+            section.id = `custom-${id}`;
+            section.innerHTML = `
+                <div class="flex justify-between items-center mb-4">
+                    <input type="text" placeholder="عنوان القسم المخصص..." class="glass-input text-xl font-bold flex-1 ml-4">
+                    <button onclick="document.getElementById('custom-${id}').remove()" 
+                        class="w-10 h-10 bg-red-500/80 rounded-full flex items-center justify-center hover:bg-red-600 transition flex-shrink-0">
+                        <i class="fas fa-trash text-sm"></i>
+                    </button>
+                </div>
+                <textarea placeholder="محتوى القسم..." rows="5" class="glass-input resize-none"></textarea>
+                <div class="mt-3 border-2 border-dashed border-white/20 rounded-lg p-4 text-center cursor-pointer hover:border-cyan-400 transition"
+                    onclick="document.getElementById('customImg-${id}').click()">
+                    <i class="fas fa-image text-white/40 mr-2"></i>
+                    <span class="text-white/60 text-sm">إضافة صورة اختيارية</span>
+                    <input type="file" id="customImg-${id}" class="hidden" accept="image/*" onchange="setCustomImage(${id}, this)">
+                </div>
+                <div id="customImgPreview-${id}" class="mt-3"></div>
+            `;
+            container.appendChild(section);
+            section.scrollIntoView({ behavior: 'smooth' });
+            scrollToSection && document.getElementById('hamburgerBtn').classList.remove('active');
+            document.getElementById('sideMenu').classList.remove('open');
+            document.getElementById('menuOverlay').classList.remove('open');
+        }
+
+        function setCustomImage(id, input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById(`customImgPreview-${id}`).innerHTML = 
+                        `<img src="${e.target.result}" class="max-h-64 rounded-xl object-cover w-full">`;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        // Edit Work Info (placeholder)
+        function editWorkInfo() {
+            showNotification('يمكنك التعديل مباشرةً في الحقول');
+        }
+
+        // Save Review
+        function saveReview() {
+            reviewData.workInfo = {
+                englishTitle: document.getElementById('englishTitle').value,
+                arabicTitle: document.getElementById('arabicTitle').value,
+                workType: document.getElementById('workType').value,
+                releaseDate: document.getElementById('releaseDate').value,
+                director: document.getElementById('director').value,
+                studio: document.getElementById('studio').value,
+                ageRating: document.getElementById('ageRating').value,
+                genre: document.getElementById('genre').value,
+                synopsis: document.getElementById('synopsis').value,
+            };
+
+            const json = JSON.stringify(reviewData, null, 2);
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `review_${Date.now()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+
+            showNotification('✅ تم حفظ المراجعة بنجاح');
+        }
+
+        // Notification
+        function showNotification(text) {
+            const notif = document.getElementById('notification');
+            document.getElementById('notificationText').textContent = text;
+            notif.classList.add('show');
+            setTimeout(() => notif.classList.remove('show'), 3000);
+        }
+
+        // Slider live update triggers visualization refresh
+        document.addEventListener('input', function(e) {
+            if (e.target.classList.contains('rating-slider')) {
+                // Debounce visualization update
+                clearTimeout(window._vizTimer);
+                window._vizTimer = setTimeout(updateRatingDisplay, 300);
+            }
+        });
+
+    </script>
+</body>
+</html>
